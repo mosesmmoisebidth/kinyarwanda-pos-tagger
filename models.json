@@ -1,0 +1,28 @@
+{
+ "drive_folder": "https://github.com/mosesmmoisebidth/kinyarwanda-pos-tagger/releases/tag/v1.0",
+ "best": "stage1_afroxlmr-76L",
+ "recipes": {
+  "stage1": "Multilingual stage 1 (20 MasakhaPOS languages) + char/affix features + CRF"
+ },
+ "pairs": [],
+ "models": [
+  {
+   "id": "stage1_afroxlmr-76L",
+   "recipe": "stage1",
+   "model": "afroxlmr-76L",
+   "label": "AfroXLMR-large-76L",
+   "hf": "Davlan/afro-xlmr-large-76L",
+   "family": "Afro-centric",
+   "params": "560M",
+   "note": "XLM-R large further pretrained on 76 African languages (incl. Kinyarwanda)",
+   "url": "https://github.com/mosesmmoisebidth/kinyarwanda-pos-tagger/releases/download/v1.0/afroxlmr-76L-kin-pos.pt",
+   "size_mb": 1080,
+   "seed": 1,
+   "dev": 98.42,
+   "test": 98.23,
+   "mean_test": 98.23,
+   "std_test": 0.0,
+   "mean_oov": 95.25
+  }
+ ]
+}

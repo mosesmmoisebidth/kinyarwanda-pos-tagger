@@ -27,6 +27,7 @@ from train_tagger import run_eval  # noqa: E402
 MANIFEST = json.load(open(os.path.join(ROOT, "models.json"), encoding="utf-8"))
 BY_ID = {m["id"]: m for m in MANIFEST["models"]}
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+ENCODER_DTYPE = None  # set to torch.bfloat16 to halve RAM on a small CPU machine (slower, same tags)
 SENT_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'“«(])")
 _cache = {}
 
@@ -40,21 +41,42 @@ def model_dir(mid):
     return os.path.join(ROOT, "models", mid)
 
 
+def _fetch_url(url, dest, label):
+    """Plain HTTPS download with a progress line (GitHub release assets)."""
+    import urllib.request
+    with urllib.request.urlopen(url) as r, open(dest, "wb") as f:
+        total, done = int(r.headers.get("Content-Length") or 0), 0
+        while True:
+            chunk = r.read(8 << 20)
+            if not chunk:
+                break
+            f.write(chunk)
+            done += len(chunk)
+            if total:
+                print(f"\r{label}: {done / 2**20:,.0f} / {total / 2**20:,.0f} MB", end="", flush=True)
+    print()
+
+
 def download(mid, quiet=False):
-    """Fetch one checkpoint from Google Drive (skipped if already there)."""
+    """Fetch one checkpoint (GitHub release URL, or Google Drive id); skipped if already there."""
     m = BY_ID[mid]
     path = os.path.join(model_dir(mid), "model.pt")
     if not (os.path.isfile(path) and os.path.getsize(path) > 1_000_000):
         os.makedirs(model_dir(mid), exist_ok=True)
-        try:
-            import gdown
-        except ImportError:
-            subprocess.run([sys.executable, "-m", "pip", "install", "-q", "gdown"], check=True)
-            import gdown
-        print(f"Downloading {m['label']} ({m['recipe']} recipe, {m['size_mb']} MB)...", flush=True)
-        out = gdown.download(id=m["drive_id"], output=path + ".part", quiet=quiet)
-        if not out or not os.path.isfile(path + ".part"):
-            raise RuntimeError(f"Download failed. Open {MANIFEST['drive_folder']} and download {mid}/model.pt by hand.")
+        if m.get("url"):
+            print(f"Downloading {m['label']} ({m['size_mb']} MB, one time)...", flush=True)
+            _fetch_url(m["url"], path + ".part", m["label"])
+        else:
+            try:
+                import gdown
+            except ImportError:
+                subprocess.run([sys.executable, "-m", "pip", "install", "-q", "gdown"], check=True)
+                import gdown
+            print(f"Downloading {m['label']} ({m['recipe']} recipe, {m['size_mb']} MB)...", flush=True)
+            out = gdown.download(id=m["drive_id"], output=path + ".part", quiet=quiet)
+            if not out or not os.path.isfile(path + ".part"):
+                raise RuntimeError(f"Download failed. Open {MANIFEST['drive_folder']} and download {mid}/model.pt "
+                                   "by hand.")
         os.replace(path + ".part", path)
     with open(os.path.join(model_dir(mid), "metrics.json"), "w", encoding="utf-8") as f:  # read by the web UI
         json.dump({"dev": {"acc": m.get("dev")}, "test": {"acc": m.get("test")}}, f)
@@ -70,7 +92,7 @@ def get(mid, keep=2):
         _cache.pop(next(iter(_cache)))
         if DEVICE.type == "cuda":
             torch.cuda.empty_cache()
-    _cache[mid] = load_model(download(mid), DEVICE, local_files_only=False)
+    _cache[mid] = load_model(download(mid), DEVICE, local_files_only=False, encoder_dtype=ENCODER_DTYPE)
     return _cache[mid]
 
 

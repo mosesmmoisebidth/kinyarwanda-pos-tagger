@@ -10,6 +10,7 @@ const TAGS = {
   X: ["o", "Other", "words with no real category"],
 };
 const SAMPLES = [
+  "Inkubi y'umuyaga mwinshi bise cyclone Batsirai wagabanutse nyuma yo guhuha muri Madagasikari ugateza umwuzure. Ibiro by'iteganyagihe kuri iki kirwa byatangaje ko ku cyumweru inkubi y'umuyaga Batsirai yagabanutse ariko ko hateganijwe umwuzure kubera imvura nyinshi ivanze n'umuyaga yibasiye uburasirazuba bwa Madagasikari.",
   "Mu barwayi bashya abenshi babonetse mu mujyi wa Kigali 59 naho 14 babonetse muri Rubavu. Abakirwaye bose ni 953 barimo icyenda barembye.",
   "Byarangiye Apple ivanye uwo mukino muri App Store nubwo rukigeretse mu nkiko hagati y'izo sosiyete zombi. Urubanza rwazo ruzasubukurwa mu cyumweru gitaha.",
   "Ni igitabo Padiri Amerika avuga ko yanditse nyuma yo kubona ko buri munsi amadini yiyongera ariko umusaruro uyavamo ntugaragarire mu mbuto abayarimo bera.",
@@ -66,7 +67,7 @@ function renderModels() {
 }
 
 /* ---------------- tagging ---------------- */
-SAMPLES.forEach((s, i) => { const b = document.createElement("button"); b.textContent = "Sample " + (i + 1); b.onclick = () => { $("txt").value = s; run(); }; $("samples").appendChild(b); });
+SAMPLES.forEach((s, i) => { const b = document.createElement("button"); b.textContent = i === 0 ? "Class example: Cyclone Batsirai" : "Sample " + i; b.onclick = () => { $("txt").value = s; run(); }; $("samples").appendChild(b); });
 $("legend").innerHTML = Object.entries(TAGS).map(([k, [g, n, e]]) => `<div class="g-${g}"><b>${k}</b><span>${n}<span class="hint"> · ${esc(e)}</span></span></div>`).join("");
 
 async function run() {

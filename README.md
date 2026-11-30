@@ -8,7 +8,9 @@ Part-of-speech tagger for Kinyarwanda trained on [MasakhaPOS](https://github.com
 
 **Question:** does an Afro-centric model give higher accuracy than a strong general model?
 
-<!-- RESULTS_SUMMARY -->
+**Answer: yes.** With the same XLM-R large architecture and tokenizer, African-language pretraining raises
+Kinyarwanda test accuracy from **97.34%** (XLM-RoBERTa-large) to **98.32%** (AfroXLMR-large-76L), and in the base pair
+AfriBERTa-large beats mBERT, **97.76%** to **96.78%**. The released model reaches **98.23%** on the test set (95.25% on words never seen in training).
 
 ## Models compared
 
@@ -51,7 +53,24 @@ and test is only reported, never used for choices.
 - **Script:** `src/compare_pairs.py` writes `results/summary.json`, `results/pairs.json`,
   `results/disagreements.json` and `results/REPORT.md`.
 
-<!-- RESULTS_TABLES -->
+## Results
+
+MasakhaPOS Kinyarwanda test set (604 sentences, about 17k tokens). Every number below comes from a run that finished.
+
+| Model | Type | Training | Test accuracy % |
+|---|---|---|---|
+| **AfroXLMR-large-76L** (released, used by the notebook) | Afro-centric | multilingual stage 1 + char/affix + CRF, 1 run | **98.23** (unseen words 95.25) |
+| AfroXLMR-large-76L | Afro-centric | plain fine-tune, 5 runs | 98.36 ± 0.06 |
+| AfroXLMR-large | Afro-centric | plain fine-tune, 5 runs | 98.25 ± 0.13 |
+| AfroXLMR-large-76L | Afro-centric | plain fine-tune, Colab T4, 1 run | 98.32 |
+| XLM-RoBERTa-large | General | plain fine-tune, Colab T4, 1 run | 97.34 |
+| AfriBERTa-large | Afro-centric | plain fine-tune, Colab T4, 1 run | 97.76 |
+| mBERT (cased) | General | plain fine-tune, Colab T4, 1 run | 96.78 |
+| CRF baseline (hand-made features) | none | 1 run | 96.81 |
+| Published best: AfroXLMR-large ([Dione et al., 2023](https://aclanthology.org/2023.acl-long.609/)) | Afro-centric | 5 runs | 98.4 |
+
+Status: the 5-seed pair comparison described above was planned, but only seed 1 of the pair runs finished on the free
+Colab T4, so the pair rows are single runs. The 5-run rows were trained on Princeton's Adroit cluster.
 
 ## Web UI (switch models, compare a pair, browse errors)
 
@@ -68,7 +87,12 @@ python app/server.py            # open http://127.0.0.1:8790
 
 Models run on your CPU and load on demand. Only one stays in memory unless you pass `--max_loaded 2`.
 
-<!-- MODEL_DOWNLOAD -->
+## Trained model
+
+The released checkpoint (AfroXLMR-large-76L, multilingual stage 1 + char/affix + CRF, fp16, 1.1 GB) is attached to the
+[v1.0 release](https://github.com/mosesmmoisebidth/kinyarwanda-pos-tagger/releases/tag/v1.0). The Colab notebook downloads it automatically. For local use, save
+[the file](https://github.com/mosesmmoisebidth/kinyarwanda-pos-tagger/releases/download/v1.0/afroxlmr-76L-kin-pos.pt) as `models/stage1_afroxlmr-76L/model.pt`, then run `python app/server.py`.
+Trained on MasakhaPOS (CC BY-NC 4.0), so it is for non-commercial use.
 
 ## Reproduce
 
